@@ -6,6 +6,7 @@ import { FiBook, FiBookOpen, FiClock, FiEdit2, FiAward, FiBriefcase, FiFacebook,
 import { useNavigate } from "react-router-dom";
 
 const INSTRUCTOR_TABLE_ROUTE = "/admin/instructors";
+const COMPANY_TABLE_ROUTE = "/admin/companies";
 
 const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic, initialTab = "details", handleDeleteTopic }) => {
     const [activeTab, setActiveTab] = useState(initialTab);
@@ -14,6 +15,12 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
     const goToInstructor = (instructor) => {
         navigate(INSTRUCTOR_TABLE_ROUTE, {
             state: { highlightedInstructorId: instructor.instructor_id },
+        });
+    };
+
+    const goToCompany = (company) => {
+        navigate(COMPANY_TABLE_ROUTE, {
+            state: { highlightedCompanyId: company.company_id },
         });
     };
 
@@ -387,71 +394,6 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                 </div>
             </div>
 
-
-            {/* <div className="flex border-b border-slate-200">
-                <button
-                    onClick={() => setActiveTab("details")}
-                    className={`px-6 py-4 font-medium transition ${activeTab === "details"
-                        ? "border-b-2 border-red-600 text-red-600"
-                        : "text-gray-600 hover:text-gray-800"
-                        }`}
-                >
-                    Course Details
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("instructors")}
-                    className={`px-6 py-4 font-medium transition ${activeTab === "instructors"
-                        ? "border-b-2 border-red-600 text-red-600"
-                        : "text-gray-600 hover:text-gray-800"
-                        }`}
-                >
-                    Instructors
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("books")}
-                    className={`px-6 py-4 font-medium transition ${activeTab === "books"
-                        ? "border-b-2 border-red-600 text-red-600"
-                        : "text-gray-600 hover:text-gray-800"
-                        }`}
-                >
-                    Books
-                </button>
-            </div> */}
-
-            {/* <div className="flex justify-center bg-gray-200 rounded-full p-1 gap-2 mb-6">
-                <button
-                    onClick={() => setActiveTab("details")}
-                    className={`flex-1 py-2 px-4 rounded-full font-medium transition-all duration-200 ease-in-out ${activeTab === "details"
-                        ? "bg-white text-red-600 shadow-sm"
-                        : "text-gray-600 hover:bg-gray-300 cursor-pointer"
-                        }`}
-                >
-                    Course Details
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("instructors")}
-                    className={`flex-1 py-2 px-4 rounded-full font-medium transition-all duration-200 ease-in-out ${activeTab === "instructors"
-                        ? "bg-white text-red-600 shadow-sm"
-                        : "text-gray-600 hover:bg-gray-300 cursor-pointer"
-                        }`}
-                >
-                    Instructors
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("books")}
-                    className={`flex-1 py-2 px-4 rounded-full font-medium transition-all duration-200 ease-in-out ${activeTab === "books"
-                        ? "bg-white text-red-600 shadow-sm"
-                        : "text-gray-600 hover:bg-gray-300 cursor-pointer"
-                        }`}
-                >
-                    Books
-                </button>
-            </div> */}
-
             {/* was: <div className="flex justify-center mb-6"> */}
             <div className="flex justify-center mb-6 px-4 sm:px-0">
                 {/* was: <div className="flex w-full max-w-3xl bg-gray-200 rounded-full p-1 gap-2"> */}
@@ -477,7 +419,7 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                         </span>
                     </button>
 
-                    <button
+                    {/* <button
                         onClick={() => setActiveTab("instructors")}
                         // was: className={`flex-1 py-2 px-4 rounded-full flex items-center font-medium transition-all duration-200 cursor-pointer ${activeTab === "instructors"
                         //     ? "bg-white text-red-600 shadow-sm"
@@ -489,7 +431,17 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                             }`}
                     >
                         <FiUsers className="text-base sm:text-lg" />
-                        {/* <span className="text-[10px] sm:text-base leading-none truncate">Instructors</span> */}
+                        <span className="text-[10px] sm:text-base leading-none truncate">Instructors</span>
+                    </button> */}
+
+                    <button
+                        onClick={() => setActiveTab("companies")}
+                        className={`flex-1 min-w-0 py-2 px-1 sm:px-4 rounded-full flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 font-medium transition-all duration-200 cursor-pointer ${activeTab === "companies"
+                            ? "bg-white text-red-600 shadow-sm"
+                            : "text-gray-600 hover:bg-gray-300"
+                            }`}
+                    >
+                        <FiUsers className="text-base sm:text-lg" />
                         <span className="text-[10px] sm:text-base leading-none truncate">Companies</span>
                     </button>
 
@@ -632,32 +584,27 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                         </div>
                     </div>
                 )}
-
-                {activeTab === "instructors" && (
+                {/* Previosu working Instructor tab */}
+                {/* {activeTab === "instructors" && (
                     <div className="space-y-5">
 
-                        {/* Header */}
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-100">
                             <div>
                                 <h3 className="text-lg font-bold text-gray-800">
-                                    {/* Assigned Instructors */}
-                                    Assigned Companies
+                                    Assigned Instructors
                                 </h3>
                                 <p className="text-sm text-gray-500 mt-0.5">
-                                    {/* Instructors assigned to this course */}
-                                    Companies assigned to this course
+                                    Instructors assigned to this course
                                 </p>
                             </div>
 
                             <span className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-red-50 text-red-700 text-sm font-semibold border border-red-100">
                                 <FiUsers size={15} />
                                 {course?.instructors?.length || 0}{" "}
-                                {/* {(course?.instructors?.length || 0) === 1 ? "Instructor" : "Instructors"} */}
-                                {(course?.instructors?.length || 0) === 1 ? "Company" : "Companies"}
+                                {(course?.instructors?.length || 0) === 1 ? "Instructor" : "Instructors"}
                             </span>
                         </div>
 
-                        {/* Instructor list */}
                         {course?.instructors?.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -670,8 +617,8 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                                             key={instructor.instructor_id}
                                             role="button"
                                             tabIndex={0}
-                                            // title="View this instructor in the instructor table"
-                                            // onClick={() => goToInstructor(instructor)}
+                                            title="View this instructor in the instructor table"
+                                            onClick={() => goToInstructor(instructor)}
                                             onKeyDown={(e) => {
                                                 if (e.key === "Enter" || e.key === " ") {
                                                     e.preventDefault();
@@ -680,7 +627,6 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                                             }}
                                             className="group relative flex items-start gap-4 p-5 bg-slate-50 rounded-2xl hover:shadow-md transition-all duration-200 min-w-0 cursor-pointer"
                                         >
-                                            {/* Avatar */}
                                             <div
                                                 className={`w-14 h-14 rounded-full shrink-0 overflow-hidden flex items-center justify-center text-white font-bold text-lg shadow-sm bg-gradient-to-br ${AVATAR_COLORS[index % AVATAR_COLORS.length]}`}
                                             >
@@ -695,17 +641,14 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                                                 )}
                                             </div>
 
-                                            {/* Details */}
                                             <div className="min-w-0 flex-1 ">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="min-w-0">
                                                         <p className="text-[11px] font-semibold text-red-500 uppercase tracking-wider">
-                                                            {/* Instructor {index + 1} */}
-                                                            Company {index + 1}
+                                                            Instructor {index + 1}
                                                         </p>
                                                         <p className="text-base font-bold text-gray-800 mt-0.5 break-words">
-                                                            {/* {name} */}
-                                                            Lucky Readymix Concrete
+                                                            {name}
                                                         </p>
                                                     </div>
 
@@ -715,43 +658,22 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                                                     </span>
                                                 </div>
 
-                                                {/* Optional chips: only render when the data exists */}
-                                                {/* {(instructor.ins_qualification || instructor.ins_experience) && (
-                                    <div className="flex flex-wrap gap-2 mt-3">
-                                        {instructor.ins_qualification && (
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
-                                                <FiAward size={12} className="shrink-0" />
-                                                {instructor.ins_qualification}
-                                            </span>
-                                        )}
-                                        {instructor.ins_experience && (
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
-                                                <FiBriefcase size={12} className="shrink-0" />
-                                                {instructor.ins_experience}
-                                            </span>
-                                        )}
-                                    </div>
-                                )} */}
-
-                                                {/* Company Information */}
-                                                <div className="flex flex-wrap gap-2 mt-3">
-
-
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
-                                                        <FiUser size={12} className="shrink-0" />
-                                                        Admin: Lucky Readymix Admin
-                                                    </span>
-
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
-                                                        <FiUsers size={12} className="shrink-0" />
-                                                        User Limit: 100
-                                                    </span>
-
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
-                                                        <FiCalendar size={12} className="shrink-0" />
-                                                        Expires: 31 Dec 2026
-                                                    </span>
-                                                </div>
+                                                {(instructor.ins_qualification || instructor.ins_experience) && (
+                                                    <div className="flex flex-wrap gap-2 mt-3">
+                                                        {instructor.ins_qualification && (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
+                                                                <FiAward size={12} className="shrink-0" />
+                                                                {instructor.ins_qualification}
+                                                            </span>
+                                                        )}
+                                                        {instructor.ins_experience && (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-700 text-xs font-medium">
+                                                                <FiBriefcase size={12} className="shrink-0" />
+                                                                {instructor.ins_experience}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     );
@@ -772,6 +694,175 @@ const TrainingDetails = ({ course, setViewingCourse, handleEdit, handleEditTopic
                                     No instructors have been assigned to this training yet. Edit the training to assign one.
                                 </p>
                             </div>
+                        )}
+
+                    </div>
+                )} */}
+
+
+                {/* Companies */}
+                {activeTab === "companies" && (
+                    <div className="space-y-5">
+
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-100">
+
+                            <div>
+                                <h3 className="text-lg font-bold text-gray-800">
+                                    Assigned Companies
+                                </h3>
+
+                                <p className="text-sm text-gray-500 mt-0.5">
+                                    Companies assigned to this course
+                                </p>
+                            </div>
+
+                            <span className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-red-50 text-red-700 text-sm font-semibold border border-red-100">
+
+                                <FiUsers size={15} />
+
+                                {course?.companies?.length || 0}
+
+                                {(course?.companies?.length || 0) === 1
+                                    ? "Company"
+                                    : "Companies"}
+
+                            </span>
+
+                        </div>
+
+                        {course?.companies?.length > 0 ? (
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                                {course.companies.map((company, index) => (
+
+                                    <div
+                                        key={company.company_trainings_id}
+                                        title="View this company in the company table"
+                                        onClick={() => goToCompany(company)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
+                                                goToCompany(company);
+                                            }
+                                        }}
+                                        className="group relative flex items-start gap-4 p-5 bg-slate-50 rounded-2xl border border-gray-100 hover:border-red-200 hover:shadow-md transition-all duration-200 min-w-0 cursor-pointer"
+                                    >
+
+                                        <div
+                                            className={`w-14 h-14 rounded-full shrink-0 overflow-hidden flex items-center justify-center text-white font-bold text-lg shadow-sm bg-gradient-to-br ${AVATAR_COLORS[index % AVATAR_COLORS.length]}`}
+                                        >
+
+                                            <FiBriefcase size={25} />
+
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+
+                                            <div className="flex items-start justify-between gap-2">
+
+                                                <div className="min-w-0">
+
+                                                    <p className="text-[11px] font-semibold text-red-500 uppercase tracking-wider">
+                                                        Company {index + 1}
+                                                    </p>
+
+                                                    <p className="text-base font-bold text-gray-800 mt-0.5 break-words">
+                                                        {company.company_name}
+                                                    </p>
+
+                                                </div>
+
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${Number(company.is_active) === 1
+                                                        ? "bg-emerald-50 text-emerald-700"
+                                                        : "bg-red-50 text-red-700"
+                                                        }`}
+                                                >
+
+                                                    <span
+                                                        className={`w-1.5 h-1.5 rounded-full ${Number(company.is_active) === 1
+                                                            ? "bg-emerald-500"
+                                                            : "bg-red-500"
+                                                            }`}
+                                                    />
+
+                                                    {Number(company.is_active) === 1
+                                                        ? "Active"
+                                                        : "Inactive"}
+
+                                                </span>
+
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-2 mt-3">
+
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 text-xs font-medium">
+
+                                                    <FiUsers
+                                                        size={12}
+                                                        className="shrink-0"
+                                                    />
+
+                                                    User Limit: {
+                                                        company.training_users_limit ?? "-"
+                                                    }
+
+                                                </span>
+
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 text-xs font-medium">
+
+                                                    <FiCalendar
+                                                        size={12}
+                                                        className="shrink-0"
+                                                    />
+
+                                                    Expires: {
+                                                        formatDateOnly(
+                                                            company.training_expiry_on
+                                                        )
+                                                    }
+
+                                                </span>
+
+                                            </div>
+
+                                            <p className="text-xs text-gray-400 mt-3">
+
+                                                Assigned on: {
+                                                    formatDate(company.assigned_at)
+                                                }
+
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                ))}
+
+                            </div>
+
+                        ) : (
+
+                            <div className="flex flex-col items-center justify-center text-center py-14 px-4 bg-gradient-to-b from-gray-50 to-white border border-dashed border-gray-300 rounded-2xl">
+
+                                <div className="w-16 h-16 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-4">
+
+                                    <FiBriefcase size={28} />
+
+                                </div>
+
+                                <h4 className="text-base font-semibold text-gray-700">
+                                    No companies assigned
+                                </h4>
+
+                                <p className="text-sm text-gray-500 mt-1 max-w-sm">
+                                    No companies have been assigned to this course yet.
+                                </p>
+
+                            </div>
+
                         )}
 
                     </div>

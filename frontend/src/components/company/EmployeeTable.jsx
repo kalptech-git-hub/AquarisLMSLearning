@@ -670,7 +670,7 @@ const EmployeeTable = ({ employees = [], loading, handleView, handleEdit, compan
       </div>
 
       {/* Enroll Trainee Modal */}
-      {showEnrollModal && (
+      {/* {showEnrollModal && (
         <div className="fixed inset-0 z-[1000] flex items-center
                     justify-center bg-black/50 p-4">
 
@@ -796,8 +796,345 @@ const EmployeeTable = ({ employees = [], loading, handleView, handleEdit, compan
           </div>
 
         </div>
-      )}
+      )} */}
 
+
+      {/* Enroll Trainee Modal */}
+      {showEnrollModal && (
+        <div
+          className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3 sm:p-5"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !enrolling) {
+              closeEnrollModal();
+            }
+          }}
+        >
+          <div className="bg-white w-full max-w-2xl max-h-[92vh] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+
+            <div className="bg-slate-50 border-b border-gray-200 px-5 sm:px-6 py-4 flex items-center justify-between">
+
+              <div>
+                <div className="flex items-center gap-2">
+                  <FiBookOpen className="text-[#0E182B]" size={19} />
+
+                  <h2 className="text-lg font-bold text-slate-800">
+                    Enroll Trainee
+                  </h2>
+                </div>
+
+                <div className="text-sm text-gray-500 mt-1 flex items-baseline gap-2">
+                  <span>Trainee:</span>
+                  <span className="font-semibold text-gray-700">
+                    {selectedEmployee?.user_full_name}
+                  </span>
+                
+                </div>
+
+              </div>
+
+              <button
+                type="button"
+                onClick={closeEnrollModal}
+                disabled={enrolling}
+                className="p-2 rounded-full hover:bg-gray-200 text-gray-500 cursor-pointer disabled:opacity-50"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 sm:p-6 space-y-5">
+
+              <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 flex gap-3">
+
+                <FiInfo className="text-blue-600 shrink-0 mt-0.5" />
+
+                <div className="text-xs text-blue-800 leading-relaxed">
+                  <p className="font-semibold">
+                    Course enrollment information
+                  </p>
+
+                  <p className="mt-1">
+                    Select courses assigned to your company.
+                    Courses in which this trainee is already pending
+                    approval or approved are automatically excluded.
+                  </p>
+                </div>
+
+              </div>
+
+
+              {enrolledCourses.length > 0 && (
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+
+                  <div className="bg-slate-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800">
+                        Already Enrolled Courses
+                      </h3>
+
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Courses this trainee is already enrolled in
+                      </p>
+                    </div>
+
+                    <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
+                      {enrolledCourses.length} Enrolled
+                    </span>
+
+                  </div>
+
+                  <div className="divide-y divide-gray-100">
+
+                    {enrolledCourses.map((training) => {
+
+                      const isApproved = training.enroll_status === "A";
+
+                      return (
+                        <div
+                          key={training.enroll_id}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+
+                          <div className="flex items-start gap-2 min-w-0">
+
+                            <div className="w-9 h-9 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center">
+                              <FiBookOpen
+                                className="text-slate-600"
+                                size={17}
+                              />
+                            </div>
+
+                            <div className="min-w-0">
+
+                              <p className="text-sm font-semibold text-gray-800 break-words">
+                                {training.training_title}
+                              </p>
+
+                              {training.course_name && (
+                                <p className="text-xs text-gray-500 mt-0.5">
+                                  {training.course_name}
+                                </p>
+                              )}
+
+                            </div>
+
+                          </div>
+
+                          <span
+                            className={`text-xs font-medium rounded-full px-3 py-1 self-start sm:self-center whitespace-nowrap border ${isApproved
+                              ? "text-green-700 bg-green-50 border-green-100"
+                              : "text-amber-700 bg-amber-50 border-amber-100"
+                              }`}
+                          >
+                            {training.enrollment_status_label}
+                          </span>
+
+                        </div>
+                      );
+                    })}
+
+                  </div>
+                </div>
+              )}
+
+
+              <div>
+
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Courses
+                  <span className="text-red-500"> *</span>
+                </label>
+
+                <Select
+                  isMulti
+                  isLoading={coursesLoading}
+                  isDisabled={coursesLoading || companyCourses.length === 0 || enrolling}
+                  options={companyCourses.map(course => ({
+                    value: Number(course.training_id),
+                    label: course.training_title,
+                    ...course,
+                  }))}
+                  value={selectedTrainings}
+                  onChange={(selected) =>
+                    setSelectedTrainings(selected || [])
+                  }
+                  placeholder={
+                    coursesLoading
+                      ? "Loading available courses..."
+                      : "Search and select courses..."
+                  }
+                  noOptionsMessage={() =>
+                    coursesLoading
+                      ? "Loading courses..."
+                      : "This trainee is already enrolled in all available courses."
+                  }
+                  closeMenuOnSelect={false}
+                  styles={{
+                    ...selectStyles,
+                    menuPortal: base => ({
+                      ...base,
+                      zIndex: 1100,
+                    }),
+                  }}
+                  menuPortalTarget={document.body}
+                  menuPosition="fixed"
+                />
+
+                <p className="text-xs text-gray-500 mt-2">
+                  {selectedTrainings.length} course(s) selected
+                </p>
+
+              </div>
+
+              {selectedTrainings.length > 0 ? (
+
+                <div className="space-y-3">
+
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800">
+                        Selected Courses
+                      </h3>
+
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Review the courses before enrolling this trainee.
+                      </p>
+                    </div>
+
+                    <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
+                      {selectedTrainings.length} Selected
+                    </span>
+                  </div>
+
+                  <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 overflow-hidden">
+
+                    {selectedTrainings.map((training, index) => (
+
+                      <div
+                        key={training.value}
+                        className="p-4 flex items-center justify-between gap-3"
+                      >
+
+                        <div className="flex items-center gap-3 min-w-0">
+
+                          <div className="w-9 h-9 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center">
+                            <FiBookOpen
+                              className="text-slate-600"
+                              size={17}
+                            />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-800 break-words">
+                              {training.label}
+                            </p>
+
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              Course {index + 1}
+                            </p>
+                          </div>
+
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeSelectedTraining(training.value)
+                          }
+                          disabled={enrolling}
+                          className="shrink-0 flex items-center gap-1.5 text-xs text-red-600 hover:text-red-700 font-medium cursor-pointer disabled:opacity-50"
+                        >
+                          <FiTrash2 size={14} />
+                          Remove
+                        </button>
+
+                      </div>
+
+                    ))}
+
+                  </div>
+
+                </div>
+
+              ) : (
+
+                <div className="border-2 border-dashed border-gray-200 rounded-lg py-10 px-4 flex flex-col items-center text-center">
+
+                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                    <FiBookOpen className="text-slate-500" size={22} />
+                  </div>
+
+                  <p className="text-sm font-medium text-gray-700">
+                    No Courses Selected
+                  </p>
+
+                  <p className="text-xs text-gray-400 mt-1 max-w-sm">
+                    Select one or more available courses from the dropdown above.
+                  </p>
+
+                </div>
+
+              )}
+
+              {!coursesLoading && companyCourses.length === 0 && (
+
+                <div className="bg-amber-50 border border-amber-100 rounded-lg p-3">
+
+                  <p className="text-xs text-amber-800">
+                    <span className="font-semibold">
+                      No available courses.
+                    </span>{" "}
+                    This trainee may already be enrolled in all courses assigned
+                    to your company, or there are currently no active courses available.
+                  </p>
+
+                </div>
+
+              )}
+
+            </div>
+
+            <div className="border-t border-gray-100 p-4 sm:px-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 bg-white">
+
+              <button
+                type="button"
+                onClick={closeEnrollModal}
+                disabled={enrolling}
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium cursor-pointer min-h-[44px] disabled:opacity-50"
+              >
+                <X size={17} />
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={submitEnrollment}
+                disabled={
+                  selectedTrainings.length === 0 ||
+                  enrolling ||
+                  coursesLoading
+                }
+                className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg flex items-center justify-center gap-2 font-medium shadow disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px]"
+              >
+                {enrolling ? (
+                  <>
+                    <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <FiSave size={17} />
+                    Submit
+                  </>
+                )}
+              </button>
+
+            </div>
+
+          </div>
+        </div>
+      )}
 
 
     </div>

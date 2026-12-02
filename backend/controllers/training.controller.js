@@ -25,7 +25,8 @@ const {
     publishTrainingModel,
     unpublishTrainingModel,
     startEnrollmentModel,
-    stopEnrollmentModel
+    stopEnrollmentModel,
+    checkAndIssueCertificate
 } = require("../models/training.model");
 
 const {
@@ -2478,4 +2479,262 @@ exports.stopEnrollment = async (req, res) => {
             error: error.message
         });
     }
+};
+
+exports.enableCourseCertificate = async (req, res) => {
+  const { trainingId } = req.params;
+  const adminId = req.user.user_id;
+
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    // 1. Lock row & verify current state
+    const [trainings] = await connection.query(
+      `SELECT 
+            training_id,
+            CAST(certificate_enabled AS UNSIGNED) AS certificate_enabled
+       FROM tbl_trainings 
+       WHERE training_id = ? 
+       FOR UPDATE`,
+      [trainingId]
+    );
+
+    if (trainings.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ success: false, message: "Training not found" });
+    }
+
+    // Irreversible check: reject if already enabled
+    if (trainings[0].certificate_enabled === 1) {
+      await connection.rollback();
+      return res.status(400).json({ 
+        success: false, 
+        message: "Certificate is already enabled and cannot be modified." 
+      });
+    }
+
+    // 2. Fetch all published lessons belonging to this training
+    const [publishedLessons] = await connection.query(
+      `SELECT tl.lesson_id 
+       FROM tbl_training_topics tt
+       INNER JOIN tbl_training_lessons tl ON tl.topic_id = tt.topic_id
+       WHERE tt.training_id = ? 
+         AND tl.lesson_is_published = 1`,
+      [trainingId]
+    );
+
+    if (publishedLessons.length === 0) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "Cannot enable certificate: Course has no published lessons."
+      });
+    }
+
+    // 3. Freeze / Snapshot requirements into tbl_training_certificate_requirements
+    const requirementValues = publishedLessons.map(l => [trainingId, l.lesson_id]);
+    await connection.query(
+      `INSERT IGNORE INTO tbl_training_certificate_requirements (training_id, lesson_id)
+       VALUES ?`,
+      [requirementValues]
+    );
+
+    // 4. Update tbl_trainings
+    await connection.query(
+      `UPDATE tbl_trainings
+       SET certificate_enabled = b'1',
+           certificate_enabled_at = NOW(),
+           certificate_enabled_by = ?
+       WHERE training_id = ? 
+       AND certificate_enabled = b'0'`,
+      [adminId, trainingId]
+    );
+
+    await connection.commit();
+
+    return res.status(200).json({
+      success: true,
+      message: "Certificate enabled and curriculum requirements frozen successfully."
+    });
+
+  } catch (error) {
+    await connection.rollback();
+    console.error("Enable Certificate Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  } finally {
+    connection.release();
+  }
+};
+
+// GET /api/trainings/:trainingId/certificate-status
+exports.getEmployeeCertificateStatus = async (req, res) => {
+  try {
+    const userId = req.user.user_id;
+    const { trainingId } = req.params;
+
+    const result = await checkAndIssueCertificate(userId, trainingId);
+
+    // Also get whether super admin enabled it for UI flag
+    const [training] = await db.query(
+      `SELECT certificate_enabled FROM tbl_trainings WHERE training_id = ?`,
+      [trainingId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      certificateEnabled: training[0]?.certificate_enabled === 1,
+      isIssued: !!result.certificate,
+      certificate: result.certificate || null
+    });
+  } catch (error) {
+    console.error("Get Certificate Status Error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+
+// exports.getCertificateData = async (req, res) => {
+//   try {
+//     const userId = req.user.user_id;
+//     const { trainingId } = req.params;
+
+//     const [rows] = await db.query(
+//       `
+//       SELECT
+//         tc.certificate_id,
+//         tc.certificate_number,
+//         tc.issued_at,
+
+//         u.user_full_name,
+//         e.enroll_postal_address AS address,
+
+//         t.training_id,
+//         t.training_title,
+        
+//         c.course_name,
+//         c.course_code
+
+//       FROM tbl_training_certificates tc
+//       INNER JOIN tbl_users u ON u.user_id = tc.user_id
+//       INNER JOIN tbl_enrollments e ON e.enroll_id = tc.enroll_id
+//       INNER JOIN tbl_trainings t ON t.training_id = tc.training_id
+//       INNER JOIN tbl_courses c ON c.course_id = t.course_id
+
+//       WHERE tc.user_id = ? AND tc.training_id = ?
+//       LIMIT 1
+//       `,
+//       [userId, trainingId]
+//     );
+
+//     if (rows.length === 0) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Certificate not found or not yet issued."
+//       });
+//     }
+
+//     return res.status(200).json({
+//       success: true,
+//       certificate: rows[0]
+//     });
+//   } catch (error) {
+//     console.error("Fetch Certificate Data Error:", error);
+//     return res.status(500).json({ success: false, message: "Server error" });
+//   }
+// };
+
+exports.getCertificateData = async (req, res) => {
+  try {
+    const userId = req.user.user_id;
+    const { trainingId } = req.params;
+
+    // 1. Verify training has certificate enabled
+    const [trainings] = await db.query(
+      `SELECT CAST(certificate_enabled AS UNSIGNED) AS certificate_enabled 
+       FROM tbl_trainings WHERE training_id = ?`,
+      [trainingId]
+    );
+
+    if (trainings.length === 0 || trainings[0].certificate_enabled !== 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Certificate is not yet enabled for this course."
+      });
+    }
+
+    // 2. Get student enrollment ID
+    const [enrollments] = await db.query(
+      `SELECT enroll_id FROM tbl_enrollments 
+       WHERE user_id = ? AND training_id = ? AND enroll_status = 'A'
+       ORDER BY created_at DESC LIMIT 1`,
+      [userId, trainingId]
+    );
+
+    if (enrollments.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: "Active enrollment not found for this course."
+      });
+    }
+
+    const enrollId = enrollments[0].enroll_id;
+
+    // 3. Issue certificate if not already issued (INSERT IGNORE prevents duplicates)
+    const certNumber = `CERT-${trainingId}-${userId}-${Date.now().toString(36).toUpperCase()}`;
+    await db.query(
+      `INSERT IGNORE INTO tbl_training_certificates 
+        (user_id, training_id, enroll_id, certificate_number)
+       VALUES (?, ?, ?, ?)`,
+      [userId, trainingId, enrollId, certNumber]
+    );
+
+    // 4. Fetch the complete certificate details
+    const [rows] = await db.query(
+      `
+      SELECT
+        tc.certificate_id,
+        tc.certificate_number,
+        tc.issued_at,
+
+        u.user_full_name,
+        e.enroll_postal_address AS address,
+
+        t.training_id,
+        t.training_title,
+        
+        c.course_name,
+        c.course_code,
+
+        comp.company_name
+
+      FROM tbl_training_certificates tc
+      INNER JOIN tbl_users u ON u.user_id = tc.user_id
+      INNER JOIN tbl_enrollments e ON e.enroll_id = tc.enroll_id
+      INNER JOIN tbl_trainings t ON t.training_id = tc.training_id
+      INNER JOIN tbl_courses c ON c.course_id = t.course_id
+      LEFT JOIN tbl_companies comp ON comp.company_id = u.company_id
+
+
+      WHERE tc.user_id = ? AND tc.training_id = ?
+      LIMIT 1
+      `,
+      [userId, trainingId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Unable to retrieve certificate details."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      certificate: rows[0]
+    });
+  } catch (error) {
+    console.error("Fetch Certificate Data Error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
 };

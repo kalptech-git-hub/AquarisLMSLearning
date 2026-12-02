@@ -46,7 +46,7 @@ const TrainingManagement = ({ }) => {
     const [loadingTopics, setLoadingTopics] = useState(true);
 
 
-    
+
     /* DOUBLE TOAST PREVENTED */
     /* Actually fetching training- but anyway name is changed to Courses */
     /* Training Route */
@@ -217,12 +217,15 @@ const TrainingManagement = ({ }) => {
                     setSelectedCourse({
                         ...response.data.training,
                         instructors: [...response.data.training.instructors],
+                        companies: [...(response.data.training.companies || [])],
                         books: [...response.data.training.books],
                     });
                     setShowForm(false);
                     setShowDetails(true);
                     return;
                 }
+
+
             } catch (error) {
                 console.error(error);
             }
@@ -316,6 +319,7 @@ const TrainingManagement = ({ }) => {
                             setSelectedCourse({
                                 ...response.data.training,
                                 instructors: [...response.data.training.instructors],
+                                companies: [...(response.data.training.companies || [])],
                                 books: [...response.data.training.books],
                             });
                         }
@@ -363,4 +367,3 @@ const TrainingManagement = ({ }) => {
 };
 
 export default TrainingManagement;
-

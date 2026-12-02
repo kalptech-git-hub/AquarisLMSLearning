@@ -3,9 +3,12 @@ import LessonPlayer from "./LessonPlayer";
 import CourseCurriculum from "./CourseCurriculum";
 import CircularProgress from "./CircularProgress";
 import { useNavigate } from "react-router-dom";
-import { FiArrowLeft, FiSidebar } from "react-icons/fi";
+import { FiArrowLeft, FiAward, FiDownload, FiLock, FiSidebar } from "react-icons/fi";
 // import DictionaryWidget from "./DictionaryWidget";
 import StudentNotificationBell from "../student/StudentNotificationBell";
+import axios from "axios";
+import CertificateModal from "./CertificateModal";
+import { toast } from "react-toastify";
 
 const LearningLayout = ({
     training,
@@ -29,6 +32,11 @@ const LearningLayout = ({
         return !isPhone;
     });
 
+    const [isCertModalOpen, setIsCertModalOpen] = useState(false);
+    const [certData, setCertData] = useState(null);
+
+    const [showCertTooltip, setShowCertTooltip] = useState(false);
+
     useEffect(() => {
         const container = learningLayoutRef.current;
         if (!container) return;
@@ -44,12 +52,12 @@ const LearningLayout = ({
 
             // hide content instant 
             if (
-                e.key === "PrintScreen" || 
-                key === "printscreen" || 
+                e.key === "PrintScreen" ||
+                key === "printscreen" ||
                 key === "print" ||
                 e.code === "PrintScreen" ||
-                e.keyCode === 44 || 
-                e.key === "Meta" || 
+                e.keyCode === 44 ||
+                e.key === "Meta" ||
                 e.key === "Win" ||
                 (e.ctrlKey && (key === "p" || key === "s" || key === "c"))
             ) {
@@ -57,7 +65,7 @@ const LearningLayout = ({
                 e.preventDefault();
                 e.stopPropagation();
                 e.stopImmediatePropagation();
-                
+
                 try {
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText("Protected Content - Screen Capture Blocked!");
@@ -80,8 +88,8 @@ const LearningLayout = ({
             }
         };
 
-        
-       
+
+
 
         const handleBlur = () => setIsSecureHidden(true);
 
@@ -93,7 +101,7 @@ const LearningLayout = ({
 
         container.addEventListener("contextmenu", handleContextMenu);
         window.addEventListener("keydown", handleKeyDown, true);
-       window.addEventListener("keyup", handleKeyDown, true);
+        window.addEventListener("keyup", handleKeyDown, true);
         window.addEventListener("blur", handleBlur);
         document.addEventListener("visibilitychange", handleVisibilityChange);
 
@@ -119,6 +127,43 @@ const LearningLayout = ({
             ? Math.round((completedCount / progressLessons.length) * 100)
             : 0;
 
+    // Certificate checks
+    const isCertificateEnabled =
+        Number(training?.certificate_enabled) === 1 || training?.certificate_enabled === true;
+
+    const isCourseCompleted =
+        progressLessons.length > 0 && completedCount === progressLessons.length;
+
+    // Both conditions must be met for certificate to unlock
+    const isCertificateUnlocked = isCertificateEnabled && isCourseCompleted;
+
+    const handleCertificateClick = async () => {
+        if (!isCertificateEnabled) {
+            toast.info("Certificate is locked: The instructor has not yet finalized course certificates.");
+            return;
+        }
+        if (!isCourseCompleted) {
+            toast.info(`Certificate is locked: Complete 100% of the course (${completedCount}/${progressLessons.length} lessons) to unlock.`);
+            return;
+        }
+
+        try {
+            const token = sessionStorage.getItem("token");
+            const res = await axios.get(
+                `${import.meta.env.VITE_API_BASE_URL}/api/trainings/${training?.training_id}/certificate-details`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            if (res.data.success) {
+                setCertData(res.data.certificate);
+                setIsCertModalOpen(true);
+            }
+        } catch (err) {
+            console.error("Failed to load certificate:", err);
+            toast.error(err.response?.data?.message || "Failed to load certificate details.");
+        }
+    };
+
     const isLessonLocked = (lesson) => {
         if (!lesson) return true;
         const lessonIndex = allLessons.findIndex(l => l.lesson_id === lesson.lesson_id);
@@ -133,8 +178,10 @@ const LearningLayout = ({
         setSelectedLesson(lesson);
     };
 
+
+
     return (
-        <div 
+        <div
             ref={learningLayoutRef}
             className="h-[100dvh] flex flex-col bg-slate-900 overflow-hidden font-sans relative select-none"
             style={{
@@ -146,7 +193,7 @@ const LearningLayout = ({
         >
             {/* Absolute Instant Blank */}
             {isSecureHidden && (
-                <div 
+                <div
                     onClick={() => setIsSecureHidden(false)}
                     className="absolute inset-0 z-[999999] bg-black flex items-center justify-center select-none cursor-pointer"
                     title="Click anywhere to resume learning"
@@ -155,7 +202,7 @@ const LearningLayout = ({
                         <span className="text-3xl"></span>
                         <span className="text-lg text-red-400">Screen Capture Blocked</span>
                         <span className="text-xs text-slate-400 font-normal max-w-xs">
-                            <br/>
+                            <br />
                             <span className="text-purple-400 underline mt-1 block">Click anywhere to resume</span>
                         </span>
                     </div>
@@ -183,36 +230,36 @@ const LearningLayout = ({
                                 className="relative z-10 w-full h-auto object-contain object-center select-none pointer-events-none block origin-bottom-right"
                             /> */}
 
-                             <svg
-                                        viewBox="0 0 40 40"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="
+                            <svg
+                                viewBox="0 0 40 40"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="
                                             w-full
                                             h-full
                                             drop-shadow-xs
                                         "
-                                    >
-                                        <path
-                                            d="M6 16L20 6L17 32L6 16Z"
-                                            fill="#0b2341"
-                                        />
+                            >
+                                <path
+                                    d="M6 16L20 6L17 32L6 16Z"
+                                    fill="#0b2341"
+                                />
 
-                                        <path
-                                            d="M20 6L34 12L22 23L20 6Z"
-                                            fill="#c52d3f"
-                                        />
+                                <path
+                                    d="M20 6L34 12L22 23L20 6Z"
+                                    fill="#c52d3f"
+                                />
 
-                                        <path
-                                            d="M34 12L36 21L22 23L34 12Z"
-                                            fill="#e63946"
-                                        />
+                                <path
+                                    d="M34 12L36 21L22 23L34 12Z"
+                                    fill="#e63946"
+                                />
 
-                                        <path
-                                            d="M17 32L22 23L27 34L17 32Z"
-                                            fill="#7a1f44"
-                                        />
-                                    </svg>
+                                <path
+                                    d="M17 32L22 23L27 34L17 32Z"
+                                    fill="#7a1f44"
+                                />
+                            </svg>
                         </div>
                         <h1 className="text-xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-rose-400 bg-clip-text text-transparent hidden xl:block">
                             TrainSphere
@@ -232,6 +279,107 @@ const LearningLayout = ({
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
+
+                    {/* Certificate Status Button */}
+                    {/* <div
+                        className="relative"
+                        onMouseEnter={() => setShowCertTooltip(true)}
+                        onMouseLeave={() => setShowCertTooltip(false)}
+                    >
+                        <button
+                            type="button"
+                            onClick={handleCertificateClick}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-200 select-none ${isCertificateUnlocked
+                                ? "bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 shadow-lg shadow-amber-500/20 cursor-pointer animate-pulse"
+                                : "bg-white/5 border-white/10 text-slate-400 cursor-pointer hover:bg-white/10"
+                                }`}
+                        >
+                            <div className="relative flex items-center justify-center">
+                                <FiAward className={`text-base ${isCertificateUnlocked ? "text-slate-950" : "text-slate-400"}`} />
+                                {!isCertificateUnlocked && (
+                                    <FiLock className="absolute -bottom-1 -right-1 text-[10px] text-amber-400 bg-slate-900 rounded-full" />
+                                )}
+                            </div>
+
+                            <span className="hidden sm:inline">
+                                {isCertificateUnlocked ? "Get Certificate" : "Certificate"}
+                            </span>
+
+                            {isCertificateUnlocked ? (
+                                <FiDownload className="text-sm hidden sm:inline" />
+                            ) : (
+                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-slate-400">
+                                    Locked
+                                </span>
+                            )}
+                        </button>
+
+                        {showCertTooltip && (
+                            <div className="hidden md:block absolute top-full right-0 mt-2 px-3 py-1.5 rounded-md bg-white text-slate-800 text-xs shadow-lg border border-gray-100 whitespace-nowrap z-50
+        ">
+                                {isCertificateUnlocked
+                                    ? <>
+                                        🎓 Congratulations! Click to download your Certificate.
+                                        <br />
+                                        (Make sure you have filled all your personal details. If not update your profile.)
+                                    </>
+                                    : !isCertificateEnabled
+                                        ? "🔒 Certificate Locked: Course content is not yet finalized."
+                                        : `🔒 Certificate Locked: Complete 100% of lessons to unlock (${completedCount}/${progressLessons.length}).`}
+                            </div>
+                        )}
+                    </div> */}
+
+                    {isCertificateEnabled && (
+                        <div
+                            className="relative"
+                            onMouseEnter={() => setShowCertTooltip(true)}
+                            onMouseLeave={() => setShowCertTooltip(false)}
+                        >
+                            <button
+                                type="button"
+                                onClick={handleCertificateClick}
+                                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-200 select-none ${isCertificateUnlocked
+                                    ? "bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 shadow-lg shadow-amber-500/20 cursor-pointer animate-pulse"
+                                    : "bg-white/5 border-white/10 text-slate-400 cursor-pointer hover:bg-white/10"
+                                    }`}
+                            >
+                                <div className="relative flex items-center justify-center">
+                                    <FiAward className={`text-base ${isCertificateUnlocked ? "text-slate-950" : "text-slate-400"}`} />
+                                    {!isCertificateUnlocked && (
+                                        <FiLock className="absolute -bottom-1 -right-1 text-[10px] text-amber-400 bg-slate-900 rounded-full" />
+                                    )}
+                                </div>
+
+                                <span className="hidden sm:inline">
+                                    {isCertificateUnlocked ? "Get Certificate" : "Certificate"}
+                                </span>
+
+                                {isCertificateUnlocked ? (
+                                    <FiDownload className="text-sm hidden sm:inline" />
+                                ) : (
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-slate-400">
+                                        Locked
+                                    </span>
+                                )}
+                            </button>
+
+                            {showCertTooltip && (
+                                <div className="hidden md:block absolute top-full right-0 mt-2 px-3 py-1.5 rounded-md bg-white text-slate-800 text-xs shadow-lg border border-gray-100 whitespace-nowrap z-50
+                            ">
+                                    {isCertificateUnlocked
+                                        ? <>
+                                            🎓 Congratulations! Click to download your Certificate.
+                                            <br />
+                                            (Make sure you have filled all your personal details. If not update your profile.)
+                                        </>
+                                        : `🔒 Certificate Locked: Complete 100% of lessons to unlock (${completedCount}/${progressLessons.length}).`}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+
                     <StudentNotificationBell variant="learning" />
                     <div className="flex items-center gap-3">
                         <CircularProgress percentage={progressPercentage} />
@@ -245,11 +393,10 @@ const LearningLayout = ({
 
                     <button
                         onClick={() => setIsSidebarOpen(prev => !prev)}
-                        className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center gap-2 text-xs font-medium ${
-                            isSidebarOpen
-                                ? "bg-purple-600/20 border-purple-500/40 text-purple-300 hover:bg-purple-600/30"
-                                : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
-                        }`}
+                        className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center gap-2 text-xs font-medium ${isSidebarOpen
+                            ? "bg-purple-600/20 border-purple-500/40 text-purple-300 hover:bg-purple-600/30"
+                            : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
+                            }`}
                         title={isSidebarOpen ? "Collapse sidebar (Cinema Mode)" : "Expand sidebar"}
                     >
                         <FiSidebar className="text-lg" />
@@ -289,6 +436,12 @@ const LearningLayout = ({
                     courseId={training?.course_id}
                 />
             </div>
+
+            <CertificateModal
+                isOpen={isCertModalOpen}
+                onClose={() => setIsCertModalOpen(false)}
+                data={certData}
+            />
         </div>
     );
 };

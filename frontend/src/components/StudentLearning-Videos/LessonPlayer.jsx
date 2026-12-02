@@ -59,6 +59,8 @@ const LessonPlayer = ({
     const isCompleted = selectedLesson ? !!completedLessons[selectedLesson.lesson_id] : false;
 
     const videoRef = useRef(null);
+    // Track whether the next lesson should autoplay
+    const autoPlayNextRef = useRef(false);
     const videoPlayerContainerRef = useRef(null);
     const [isBlur, setIsBlur] = useState(false);
     const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
@@ -493,9 +495,52 @@ const LessonPlayer = ({
         );
 
         if (completed && nextLesson) {
+            // Tell the next lesson to autoplay
+            autoPlayNextRef.current = true;
             onLessonSelect(nextLesson);
         }
     };
+
+    useEffect(() => {
+        // Only autoplay when moving to the next lesson
+        if (!autoPlayNextRef.current) return;
+
+        const video = videoRef.current;
+
+        if (!video) {
+            autoPlayNextRef.current = false;
+            return;
+        }
+
+        const playNextVideo = async () => {
+            try {
+                await video.play();
+
+                autoPlayNextRef.current = false;
+            } catch (error) {
+                console.error("Next lesson autoplay failed:", error);
+
+                autoPlayNextRef.current = false;
+            }
+        };
+
+        // Video is already loaded and ready
+        if (video.readyState >= 2) {
+            playNextVideo();
+        } else {
+            // Wait until the next video can play
+            const handleCanPlay = () => {
+                video.removeEventListener("canplay", handleCanPlay);
+                playNextVideo();
+            };
+
+            video.addEventListener("canplay", handleCanPlay);
+
+            return () => {
+                video.removeEventListener("canplay", handleCanPlay);
+            };
+        }
+    }, [selectedLesson?.lesson_id]);
 
     /* Handle resource completion - working */
     // const handleResourceComplete = async () => {

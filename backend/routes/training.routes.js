@@ -11,7 +11,10 @@ const {
     unpublishTraining,
     startEnrollment,
     stopEnrollment,
-    getTrainingsDropdown
+    getTrainingsDropdown,
+    enableCourseCertificate,
+    getEmployeeCertificateStatus,
+    getCertificateData
 } = require("../controllers/training.controller");
 
 const authMiddleware = require("../middlewares/auth.moddleware");
@@ -44,6 +47,10 @@ router.post(
 only on the training table, training details which is on admin dashboard */
 router.get("/", authMiddleware, adminMiddleware, getAllTrainingsForTrainingTable);
 
+// GET /api/trainings/:trainingId/certificate-status
+router.get("/:trainingId/certificate-status", authMiddleware, getEmployeeCertificateStatus);
+
+router.get("/:trainingId/certificate-details", authMiddleware, getCertificateData);
 
 // New for update training
 router.put("/:trainingId", authMiddleware, adminMiddleware, upload.single("training_thumbnail"), updateTraining);
@@ -72,5 +79,9 @@ router.put(
 router.put("/:trainingId/start-enrollment", authMiddleware, adminOrInstructorMiddleware, startEnrollment);
 
 router.put("/:trainingId/stop-enrollment", authMiddleware, adminOrInstructorMiddleware, stopEnrollment);
+
+// POST /api/trainings/:trainingId/enable-certificate
+
+router.post("/:trainingId/enable-certificate", authMiddleware, adminMiddleware, enableCourseCertificate);
 
 module.exports = router;

@@ -208,6 +208,33 @@ const TrainingTable = ({ courses, loading, handleView, handleEdit, setView, hand
             },
 
             {
+                header: "Certificate",
+                id: "certificate_enabled",
+                accessorFn: (row) =>
+                    Number(row.certificate_enabled) === 1 || row.certificate_enabled === true
+                        ? "enabled"
+                        : "not_enabled",
+                cell: ({ row }) => {
+                    const isEnabled =
+                        Number(row.original.certificate_enabled) === 1 ||
+                        row.original.certificate_enabled === true;
+
+                    return (
+                        <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap ${isEnabled
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                        >
+                        
+                            {isEnabled ? "Enabled" : "Not Enabled"}
+                        </span>
+                    );
+                },
+                enableSorting: true,
+            },
+
+            {
                 header: "Actions",
 
                 cell: ({ row }) => (
@@ -289,7 +316,7 @@ const TrainingTable = ({ courses, loading, handleView, handleEdit, setView, hand
             </div>
         );
     }
-    
+
 
     // Helper: is this column one of the ones pinned on phone widths
     const isStickyCol = (colId) => STICKY_COLUMN_IDS.includes(colId);

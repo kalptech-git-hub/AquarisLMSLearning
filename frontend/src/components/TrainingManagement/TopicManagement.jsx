@@ -4,7 +4,8 @@ import {
   FiPlus, FiChevronDown, FiChevronUp, FiChevronRight, FiTrash2,
   FiPlay, FiFileText, FiList, FiUsers, FiX, FiInfo, FiImage, FiArrowLeft, FiEdit2, FiUploadCloud, FiEye, FiVideo,
   FiLink, FiLock, FiCalendar, FiClock, FiCopy, FiExternalLink,
-  FiSave, FiDownload, FiAlertCircle, FiXCircle
+  FiSave, FiDownload, FiAlertCircle, FiXCircle,
+  FiAward
 } from "react-icons/fi";
 import { MdFileUpload } from "react-icons/md";
 import { MdFileUploadOff } from "react-icons/md";
@@ -319,6 +320,12 @@ const TopicManagement = ({
   const [trainingStartDate, setTrainingStartDate] = useState(training?.training_start_date || null);
   const [trainingEndDate, setTrainingEndDate] = useState(training?.training_end_date || null);
 
+  const [certificateEnabled, setCertificateEnabled] = useState(
+    Number(training?.certificate_enabled) === 1 || training?.certificate_enabled === true
+  );
+  const [certificateEnabledAt, setCertificateEnabledAt] = useState(training?.certificate_enabled_at || null);
+  const [enablingCertificate, setEnablingCertificate] = useState(false);
+
   const formatCourseDate = (value) => {
     if (!value) return "–";
     const d = new Date(value);
@@ -385,6 +392,10 @@ const TopicManagement = ({
         setEnrollmentStatus(t.enrollment_status || "NOT_STARTED");
         setTrainingStartDate(t.training_start_date || null);
         setTrainingEndDate(t.training_end_date || null);
+
+        // Add these two lines:
+        setCertificateEnabled(Number(t.certificate_enabled) === 1 || t.certificate_enabled === true);
+        setCertificateEnabledAt(t.certificate_enabled_at || null);
       }
     } catch (error) {
       console.error("Failed to refresh publish status:", error);
@@ -2034,6 +2045,85 @@ const TopicManagement = ({
     return labels[type] || "View File";
   };
 
+  // const handleEnableCertificate = async () => {
+  //   if (certificateEnabled) return; // irreversible: cannot disable
+
+  //   const confirmed = window.confirm(
+  //     "⚠️ WARNING: This action is permanent and IRREVERSIBLE.\n\n" +
+  //     "Once enabled, all currently published lessons will be permanently frozen as the required curriculum for certificates.\n\n" +
+  //     "Are you sure all course videos and required lessons have been uploaded?"
+  //   );
+
+  //   if (!confirmed) return;
+
+  //   try {
+  //     setEnablingCertificate(true);
+  //     const token = sessionStorage.getItem("token");
+  //     const response = await axios.post(
+  //       `${import.meta.env.VITE_API_BASE_URL}/api/trainings/${training.training_id}/enable-certificate`,
+  //       {},
+  //       {
+  //         headers: {
+  //           Authorization: `Bearer ${token}`
+  //         }
+  //       }
+  //     );
+
+  //     if (response.data.success) {
+  //       toast.success("Certificate enabled and course curriculum frozen!");
+  //       setCertificateEnabled(true);
+  //       setCertificateEnabledAt(new Date().toISOString());
+  //       if (fetchCourses) fetchCourses();
+  //     }
+  //   } catch (error) {
+  //     console.error("Failed to enable certificate:", error);
+  //     toast.error(error.response?.data?.message || "Failed to enable certificate");
+  //   } finally {
+  //     setEnablingCertificate(false);
+  //   }
+  // };
+
+  // 1. The actual API call executed when user clicks confirm in the modal
+  const executeEnableCertificate = async () => {
+    try {
+      setEnablingCertificate(true);
+      const token = sessionStorage.getItem("token");
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}/api/trainings/${training.training_id}/enable-certificate`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (response.data.success) {
+        toast.success("Certificate enabled and course curriculum frozen!");
+        setCertificateEnabled(true);
+        setCertificateEnabledAt(new Date().toISOString());
+        if (fetchCourses) fetchCourses();
+      }
+    } catch (error) {
+      console.error("Failed to enable certificate:", error);
+      toast.error(error.response?.data?.message || "Failed to enable certificate");
+    } finally {
+      setEnablingCertificate(false);
+    }
+  };
+
+  // 2. Button click handler: opens the ConfirmModal
+  const handleEnableCertificate = () => {
+    if (certificateEnabled || enablingCertificate) return;
+
+    triggerConfirm(
+      "Enable Course Certificate",
+      "WARNING: This action is permanent and IRREVERSIBLE. Once enabled, all currently published lessons will be permanently frozen as the required curriculum for certificates. Are you sure all course videos and required lessons have been uploaded?",
+      executeEnableCertificate,
+      "Enable Certificate",
+      "danger" // sets button to red to indicate irreversible action (or use "success" for green)
+    );
+  };
 
 
   return (
@@ -2071,7 +2161,7 @@ const TopicManagement = ({
           {/* Left Side: Course Details */}
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <div className="w-14 h-14 bg-red-50 border border-slate-200 text-red-700 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0"
-            title={courseSettings.level}
+              title={courseSettings.level}
             >
               {/* {courseSettings.code.includes("-") ? courseSettings.code.split("-")[1] : courseSettings.code || "N5"} */}
               {/* {courseSettings.level || training?.course_level || "N5"} */}
@@ -2081,13 +2171,13 @@ const TopicManagement = ({
                 .map((word) => word[0])
                 .join("")
                 .toUpperCase() || "N/A"} */}
-                 {courseSettings.level
-                  ?.trim() 
-                  .split(/\s+/)
-                  .slice(0, 3)
-                  .map(w => w.slice(0, 3))
-                  .join("")
-                  .toUpperCase() || "N/A"} 
+              {courseSettings.level
+                ?.trim()
+                .split(/\s+/)
+                .slice(0, 3)
+                .map(w => w.slice(0, 3))
+                .join("")
+                .toUpperCase() || "N/A"}
 
             </div>
             <div className="space-y-1 min-w-0 flex-1">
@@ -2246,6 +2336,35 @@ const TopicManagement = ({
                 </>
               )}
             </button>
+
+            {/* Certificate Enable Action */}
+        
+            <button
+              onClick={handleEnableCertificate}
+              disabled={certificateEnabled || enablingCertificate}
+              title={
+                certificateEnabled
+                  ? `Certificate enabled and frozen on ${formatCourseDate(certificateEnabledAt)}`
+                  : "Enable certificate for this course. Irreversible."
+              }
+              className={`min-w-[130px] h-10 px-4 rounded-xl font-semibold shadow-sm transition duration-200 flex items-center justify-center gap-1.5 text-sm ${certificateEnabled
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                : "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
+                }`}
+            >
+              {certificateEnabled ? (
+                <>
+                  <FiAward className="w-4 h-4 text-emerald-600" />
+                  <span>Certificate Enabled</span>
+                </>
+              ) : (
+                <>
+                  <FiLock className="w-4 h-4" />
+                  <span>{enablingCertificate ? "Enabling..." : "Enable Certificate"}</span>
+                </>
+              )}
+            </button>
+           
 
           </div>
         </div>

@@ -502,6 +502,10 @@ const getTrainingDetails = async (
         t.training_exam_name,
         t.training_exam_frequency,
 
+         -- ADD THESE TWO LINES HERE:
+        CAST(t.certificate_enabled AS UNSIGNED) AS certificate_enabled,
+        t.certificate_enabled_at,
+
         c.course_id,
         c.course_name,
         c.course_level,

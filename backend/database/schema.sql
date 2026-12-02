@@ -246,6 +246,10 @@ CREATE TABLE IF NOT EXISTS tbl_trainings (
     publish_status ENUM('DRAFT', 'PUBLISHED') NOT NULL DEFAULT 'DRAFT',
     enrollment_status ENUM('NOT_STARTED', 'OPEN', 'CLOSED') NOT NULL DEFAULT 'NOT_STARTED',
 
+    certificate_enabled BIT(1) NOT NULL DEFAULT 0,
+    certificate_enabled_at DATETIME NULL,
+    certificate_enabled_by INT NULL,
+
     publish_at DATETIME NULL,
 
     enrollment_closed_at DATETIME NULL,
@@ -268,6 +272,13 @@ CREATE TABLE IF NOT EXISTS tbl_trainings (
 -- ADD COLUMN training_mode ENUM('ONLINE', 'OFFLINE', 'HYBRID')
 -- NOT NULL DEFAULT 'ONLINE'
 -- AFTER training_duration_hours;
+
+-- ADD COLUMN certificate_enabled BIT(1) NOT NULL DEFAULT 0,
+--     ADD COLUMN certificate_enabled_at DATETIME NULL,
+--     ADD COLUMN certificate_enabled_by INT NULL,
+--     ADD CONSTRAINT fk_training_certificate_enabled_by
+--         FOREIGN KEY (certificate_enabled_by)
+--         REFERENCES tbl_users(user_id);
 
 -- Company trainings table 
 CREATE TABLE IF NOT EXISTS tbl_company_trainings (
@@ -916,6 +927,14 @@ CREATE TABLE IF NOT EXISTS tbl_lesson_progress (
     )
 );
 
+CREATE TABLE IF NOT EXISTS tbl_training_lesson_video_watch_log (
+    lesson_id int NOT NULL,
+    user_id int NOT NULL,
+    skipped_from time NOT NULL,
+    skipped_to time NOT NULL,
+    timestamp datetime DEFAULT NULL,
+    created_at datetime DEFAULT CURRENT_TIMESTAMP
+);
 
 -- Speaking Practice Progress (resume point per student per course)
 CREATE TABLE IF NOT EXISTS tbl_speaking_progress (
@@ -936,6 +955,60 @@ CREATE TABLE IF NOT EXISTS tbl_speaking_progress (
     UNIQUE KEY uq_user_course_speaking (user_id, course_id)
 );
 
+-- Snapshot table for finalized required lessons
+CREATE TABLE IF NOT EXISTS tbl_training_certificate_requirements (
+    requirement_id INT PRIMARY KEY AUTO_INCREMENT,
+    training_id INT NOT NULL,
+    lesson_id INT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_cert_req_training
+        FOREIGN KEY (training_id)
+        REFERENCES tbl_trainings(training_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_cert_req_lesson
+        FOREIGN KEY (lesson_id)
+        REFERENCES tbl_training_lessons(lesson_id)
+        ON DELETE CASCADE,
+        
+    UNIQUE KEY uq_training_required_lesson (
+        training_id,
+        lesson_id
+    )
+);
+
+-- 3. Dedicated issued certificates table
+CREATE TABLE IF NOT EXISTS tbl_training_certificates (
+    certificate_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    training_id INT NOT NULL,
+    enroll_id INT NOT NULL,
+
+    certificate_number VARCHAR(100) NOT NULL UNIQUE,
+    certificate_file_url VARCHAR(1000) NULL,
+
+    issued_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_cert_user
+        FOREIGN KEY (user_id)
+        REFERENCES tbl_users(user_id),
+
+    CONSTRAINT fk_cert_training
+        FOREIGN KEY (training_id)
+        REFERENCES tbl_trainings(training_id),
+
+    CONSTRAINT fk_cert_enrollment
+        FOREIGN KEY (enroll_id)
+        REFERENCES tbl_enrollments(enroll_id),
+
+    UNIQUE KEY uq_user_training_certificate (
+        user_id,
+        training_id
+    )
+);
+
 
 -- Constrainints are added after table
 ALTER TABLE tbl_enrollments
@@ -954,6 +1027,10 @@ ALTER TABLE tbl_notifications
 ADD INDEX idx_notification_user (user_id),
 ADD INDEX idx_notification_user_read (user_id, is_read),
 ADD INDEX idx_notification_live_session (live_session_id),
+
+ADD CONSTRAINT fk_training_certificate_enabled_by
+FOREIGN KEY (certificate_enabled_by)
+REFERENCES tbl_users(user_id);
 
 -- no need
 -- ALTER TABLE tbl_training_lessons

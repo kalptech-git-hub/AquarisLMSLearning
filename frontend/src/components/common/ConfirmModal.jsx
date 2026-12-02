@@ -26,16 +26,14 @@ const ConfirmModal = ({
         {/* Modal Header */}
         <div className="flex items-start p-6">
           <div
-  className={`flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full ${
-    confirmVariant === "success" ? "bg-green-100" : "bg-red-100"
-  }`}
->
-  <FiAlertTriangle
-    className={`h-6 w-6 ${
-      confirmVariant === "success" ? "text-green-600" : "text-red-600"
-    }`}
-  />
-</div>
+            className={`flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full ${confirmVariant === "success" ? "bg-green-100" : "bg-red-100"
+              }`}
+          >
+            <FiAlertTriangle
+              className={`h-6 w-6 ${confirmVariant === "success" ? "text-green-600" : "text-red-600"
+                }`}
+            />
+          </div>
           <div className="ml-4 pr-6">
             <h3 className="text-lg font-medium text-gray-900">
               {title}
@@ -63,11 +61,10 @@ const ConfirmModal = ({
               onConfirm();
               onClose();
             }}
-            className={`px-4 py-2 rounded-md text-sm font-medium text-white transition cursor-pointer shadow-sm ${
-  confirmVariant === "success"
-    ? "bg-green-600 hover:bg-green-700"
-    : "bg-red-600 hover:bg-red-700"
-}`}>
+            className={`px-4 py-2 rounded-md text-sm font-medium text-white transition cursor-pointer shadow-sm ${confirmVariant === "success"
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-red-600 hover:bg-red-700"
+              }`}>
             {confirmText}
           </button>
         </div>
